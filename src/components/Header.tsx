@@ -1,6 +1,7 @@
-import { useState } from 'react';
+// src/components/Header.tsx
 import { Link, NavLink } from 'react-router-dom';
-import { useAppSelector } from '../store/store';
+import { useAppDispatch, useAppSelector } from '../store/store';
+import { logout } from '../store/authSlice';
 import { 
   HeartIcon, 
   ShoppingBagIcon, 
@@ -10,14 +11,21 @@ import {
 } from '@heroicons/react/24/outline';
 import { HeartIcon as HeartSolid } from '@heroicons/react/24/solid';
 import CartButton from './CartButton';
-
+import { useState } from 'react';
 
 const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { items: wishlistItems } = useAppSelector(state => state.wishlist);
   const { items: cartItems } = useAppSelector(state => state.cart);
+  const { isAuthenticated, user } = useAppSelector(state => state.auth);
+  const dispatch = useAppDispatch();
 
   const toggleMobileMenu = () => setMobileMenuOpen(!mobileMenuOpen);
+
+  const handleLogout = () => {
+    dispatch(logout());
+    setMobileMenuOpen(false);
+  };
 
   return (
     <header className="bg-white shadow-sm sticky top-0 z-50 border-b border-gray-100">
@@ -51,24 +59,21 @@ const Header = () => {
             <NavLink 
               to="/shop" 
               className={({ isActive }) => 
-                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`
-              }
+                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`}
             >
               Shop
             </NavLink>
             <NavLink 
               to="/collections" 
               className={({ isActive }) => 
-                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`
-              }
+                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`}
             >
               Collections
             </NavLink>
             <NavLink 
               to="/about" 
               className={({ isActive }) => 
-                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`
-              }
+                `header-link ${isActive ? 'text-gold' : 'text-gray-700'}`}
             >
               Our Story
             </NavLink>
@@ -76,13 +81,26 @@ const Header = () => {
 
           {/* Right Side Icons */}
           <div className="flex items-center gap-6">
-            <Link 
-              to="/account" 
-              className="hidden md:block p-2 text-gray-700 hover:text-gold transition-colors"
-              aria-label="Account"
-            >
-              <UserIcon className="h-6 w-6" />
-            </Link>
+            {isAuthenticated ? (
+              <div className="hidden md:flex items-center gap-2">
+                <span className="text-sm">Hi, {user?.name.split(' ')[0]}</span>
+                <Link 
+                  to="/account" 
+                  className="p-2 text-gray-700 hover:text-gold transition-colors"
+                  aria-label="Account"
+                >
+                  <UserIcon className="h-6 w-6" />
+                </Link>
+              </div>
+            ) : (
+              <Link 
+                to="/login" 
+                className="hidden md:block p-2 text-gray-700 hover:text-gold transition-colors"
+                aria-label="Login"
+              >
+                <UserIcon className="h-6 w-6" />
+              </Link>
+            )}
             
             <Link 
               to="/wishlist" 
@@ -118,8 +136,7 @@ const Header = () => {
             <NavLink 
               to="/shop" 
               className={({ isActive }) => 
-                `header-link-mobile ${isActive ? 'text-gold' : ''}`
-              }
+                `header-link-mobile ${isActive ? 'text-gold' : ''}`}
               onClick={toggleMobileMenu}
             >
               Shop
@@ -127,8 +144,7 @@ const Header = () => {
             <NavLink 
               to="/collections" 
               className={({ isActive }) => 
-                `header-link-mobile ${isActive ? 'text-gold' : ''}`
-              }
+                `header-link-mobile ${isActive ? 'text-gold' : ''}`}
               onClick={toggleMobileMenu}
             >
               Collections
@@ -136,21 +152,39 @@ const Header = () => {
             <NavLink 
               to="/about" 
               className={({ isActive }) => 
-                `header-link-mobile ${isActive ? 'text-gold' : ''}`
-              }
+                `header-link-mobile ${isActive ? 'text-gold' : ''}`}
               onClick={toggleMobileMenu}
             >
               Our Story
             </NavLink>
-            <NavLink 
-              to="/account" 
-              className={({ isActive }) => 
-                `header-link-mobile ${isActive ? 'text-gold' : ''}`
-              }
-              onClick={toggleMobileMenu}
-            >
-              My Account
-            </NavLink>
+            
+            {isAuthenticated ? (
+              <>
+                <NavLink 
+                  to="/account" 
+                  className={({ isActive }) => 
+                    `header-link-mobile ${isActive ? 'text-gold' : ''}`}
+                  onClick={toggleMobileMenu}
+                >
+                  My Account
+                </NavLink>
+                <button 
+                  onClick={handleLogout}
+                  className="header-link-mobile text-left w-full"
+                >
+                  Logout
+                </button>
+              </>
+            ) : (
+              <NavLink 
+                to="/login" 
+                className={({ isActive }) => 
+                  `header-link-mobile ${isActive ? 'text-gold' : ''}`}
+                onClick={toggleMobileMenu}
+              >
+                Sign In
+              </NavLink>
+            )}
           </div>
         )}
       </div>

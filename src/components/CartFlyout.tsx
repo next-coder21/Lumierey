@@ -1,15 +1,19 @@
+// src/components/CartFlyout.tsx
 import { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useAppSelector, useAppDispatch } from '../store/store';
+import { useAppDispatch, useAppSelector } from '../store/store';
 import { closeCart } from '../store/uiSlice';
+import { createOrderStart } from '../store/orderSlice';
+import { clearCart } from '../store/cartSlice';
 import CartItem from './CartItem';
+import { Link } from 'react-router-dom';
 
 const CartFlyout = () => {
   const dispatch = useAppDispatch();
   const { isCartOpen } = useAppSelector(state => state.ui);
   const { items, totalAmount } = useAppSelector(state => state.cart);
+  const { isAuthenticated } = useAppSelector(state => state.auth);
 
-  // Close cart when clicking outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
@@ -21,6 +25,21 @@ const CartFlyout = () => {
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [isCartOpen, dispatch]);
+
+  const handleCheckout = () => {
+    if (!isAuthenticated) {
+      // Redirect to login with return URL
+      dispatch(closeCart());
+      return;
+    }
+
+    if (items.length === 0) return;
+
+    dispatch(createOrderStart());
+    // In a real app, you would navigate to checkout page
+    dispatch(clearCart());
+    dispatch(closeCart());
+  };
 
   return (
     <AnimatePresence>
@@ -59,7 +78,16 @@ const CartFlyout = () => {
               {/* Items List */}
               <div className="flex-1 overflow-y-auto p-4">
                 {items.length === 0 ? (
-                  <p className="text-center text-gray-500 py-8">Your cart is empty</p>
+                  <div className="text-center py-8">
+                    <p className="text-gray-500 mb-4">Your cart is empty</p>
+                    <Link
+                      to="/shop"
+                      onClick={() => dispatch(closeCart())}
+                      className="inline-block bg-gold hover:bg-opacity-90 text-white px-4 py-2 rounded-md text-sm font-medium transition-colors"
+                    >
+                      Continue Shopping
+                    </Link>
+                  </div>
                 ) : (
                   <ul className="space-y-4">
                     {items.map(item => (
@@ -75,12 +103,23 @@ const CartFlyout = () => {
                   <span>Total:</span>
                   <span>${totalAmount.toFixed(2)}</span>
                 </div>
-                <button
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg transition-colors"
-                  disabled={items.length === 0}
-                >
-                  Checkout
-                </button>
+                {isAuthenticated ? (
+                  <button
+                    onClick={handleCheckout}
+                    disabled={items.length === 0}
+                    className="w-full bg-gold hover:bg-opacity-90 text-white py-3 rounded-lg transition-colors disabled:opacity-70"
+                  >
+                    Checkout
+                  </button>
+                ) : (
+                  <Link
+                    to="/login"
+                    onClick={() => dispatch(closeCart())}
+                    className="block w-full text-center bg-gold hover:bg-opacity-90 text-white py-3 rounded-lg transition-colors"
+                  >
+                    Sign In to Checkout
+                  </Link>
+                )}
               </div>
             </div>
           </motion.div>
